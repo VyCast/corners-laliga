@@ -1,9 +1,9 @@
-name: Actualizar panel
+﻿name: Actualizar panel
 
 on:
   schedule:
-    - cron: "30 6 * * *"   # todos los días a las 06:30 UTC (07:30/08:30 en España)
-  workflow_dispatch:         # botón "Run workflow" para actualizar a mano
+    - cron: "30 6 * * *"   # todos los dÃ­as a las 06:30 UTC (07:30/08:30 en EspaÃ±a)
+  workflow_dispatch:         # botÃ³n "Run workflow" para actualizar a mano
 
 permissions:
   contents: write
@@ -24,6 +24,6 @@ jobs:
         run: |
           git config user.name "actualizador-panel"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/index.html
+          git add docs/
           git diff --cached --quiet || git commit -m "Panel actualizado $(date -u +%Y-%m-%d)"
           git push
