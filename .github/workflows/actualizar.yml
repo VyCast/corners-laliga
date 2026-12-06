@@ -1,0 +1,29 @@
+name: Actualizar panel
+
+on:
+  schedule:
+    - cron: "30 6 * * *"   # todos los días a las 06:30 UTC (07:30/08:30 en España)
+  workflow_dispatch:         # botón "Run workflow" para actualizar a mano
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Descargar datos y generar el panel
+        run: python scripts/generar_panel.py
+      - name: Guardar el panel nuevo
+        run: |
+          git config user.name "actualizador-panel"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/index.html
+          git diff --cached --quiet || git commit -m "Panel actualizado $(date -u +%Y-%m-%d)"
+          git push

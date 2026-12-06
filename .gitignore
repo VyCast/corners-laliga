@@ -1,0 +1,5 @@
+# Los ficheros originales de football-data no se publican: se descargan en cada actualización
+data/raw/
+data/backtest_predicciones.csv
+__pycache__/
+.claude/

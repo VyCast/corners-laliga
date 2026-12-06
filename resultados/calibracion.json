@@ -1,0 +1,108 @@
+{
+ "k_equipo": 11.871,
+ "k_total": 77.022,
+ "total_convolucion": false,
+ "partidos": 2041,
+ "desde": "2021-08-13",
+ "hasta": "2026-12-02",
+ "calibracion_total": [
+  {
+   "rango": "0-20%",
+   "n": 2261,
+   "dijimos": 15.2,
+   "paso": 15.4
+  },
+  {
+   "rango": "20-30%",
+   "n": 3148,
+   "dijimos": 25.2,
+   "paso": 25.8
+  },
+  {
+   "rango": "30-40%",
+   "n": 3483,
+   "dijimos": 34.9,
+   "paso": 35.3
+  },
+  {
+   "rango": "40-50%",
+   "n": 3354,
+   "dijimos": 44.9,
+   "paso": 45.7
+  },
+  {
+   "rango": "50-60%",
+   "n": 3354,
+   "dijimos": 55.1,
+   "paso": 54.3
+  },
+  {
+   "rango": "60-70%",
+   "n": 3483,
+   "dijimos": 65.1,
+   "paso": 64.7
+  },
+  {
+   "rango": "70-80%",
+   "n": 3148,
+   "dijimos": 74.8,
+   "paso": 74.2
+  },
+  {
+   "rango": "80-100%",
+   "n": 2261,
+   "dijimos": 84.8,
+   "paso": 84.6
+  }
+ ],
+ "calibracion_equipo": [
+  {
+   "rango": "0-20%",
+   "n": 4966,
+   "dijimos": 13.9,
+   "paso": 13.6
+  },
+  {
+   "rango": "20-30%",
+   "n": 5241,
+   "dijimos": 25.1,
+   "paso": 24.7
+  },
+  {
+   "rango": "30-40%",
+   "n": 5180,
+   "dijimos": 35.0,
+   "paso": 35.3
+  },
+  {
+   "rango": "40-50%",
+   "n": 5023,
+   "dijimos": 45.0,
+   "paso": 45.0
+  },
+  {
+   "rango": "50-60%",
+   "n": 5023,
+   "dijimos": 55.0,
+   "paso": 55.0
+  },
+  {
+   "rango": "60-70%",
+   "n": 5180,
+   "dijimos": 65.0,
+   "paso": 64.7
+  },
+  {
+   "rango": "70-80%",
+   "n": 5241,
+   "dijimos": 74.9,
+   "paso": 75.3
+  },
+  {
+   "rango": "80-100%",
+   "n": 4966,
+   "dijimos": 86.1,
+   "paso": 86.4
+  }
+ ]
+}

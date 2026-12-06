@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Value Córners LaLiga</title>
+<meta name="description" content="Panel para encontrar value en las líneas de córners de LaLiga: totales y por equipo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: cabecera tipo marcador + pestañas; cada partido es una ficha con sus tres mercados en filas. */
+:root {
+  --bg: #f3f5f2;          /* blanco tiza con un punto de césped */
+  --panel: #ffffff;
+  --ink: #15211b;         /* tinta verde muy oscura */
+  --muted: #5b6b62;
+  --line: #d9e0db;
+  --flag: #e2a400;        /* amarillo banderín de córner */
+  --flag-ink: #2a1f00;
+  --head: #14342a;        /* verde pizarra del marcador */
+  --head-ink: #eef4ef;
+  --good: #187a44; --good-bg: #e3f3e9;
+  --warn: #9a6200; --warn-bg: #fbf0d9;
+  --bad: #8b2f2f;  --bad-bg: #f6e5e3;
+  --input: #f8faf8;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1612; --panel: #16211b; --ink: #e6eee8; --muted: #9aaba1; --line: #2a3a31;
+  --flag: #f0b81c; --flag-ink: #1d1500; --head: #0b2a20; --head-ink: #e6eee8;
+  --good: #5fd08f; --good-bg: #133524; --warn: #f0b84a; --warn-bg: #3a2c0f; --bad: #f08a80; --bad-bg: #3b1d1b;
+  --input: #101a15; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1612; --panel: #16211b; --ink: #e6eee8; --muted: #9aaba1; --line: #2a3a31;
+  --flag: #f0b81c; --flag-ink: #1d1500; --head: #0b2a20; --head-ink: #e6eee8;
+  --good: #5fd08f; --good-bg: #133524; --warn: #f0b84a; --warn-bg: #3a2c0f; --bad: #f08a80; --bad-bg: #3b1d1b;
+  --input: #101a15; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--f-body); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* cabecera */
+header.top { background: var(--head); color: var(--head-ink); padding-top: env(safe-area-inset-top, 0px); }
+header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 18px 14px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg { flex: none; }
+.brand h1 { font-size: 30px; font-weight: 700; line-height: 1; text-transform: uppercase; }
+.brand small { display: block; font: 500 13px/1.3 var(--f-body); opacity: .8; letter-spacing: .02em; }
+.status { font-size: 13px; opacity: .85; text-align: right; }
+.status b { font-weight: 600; }
+nav.tabs { background: var(--head); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--head); }
+nav.tabs .wrap { display: flex; gap: 4px; overflow-x: auto; }
+nav.tabs a { flex: none; text-decoration: none; color: var(--head-ink); opacity: .75; font: 600 18px/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; padding: 12px 14px 11px; border-bottom: 4px solid transparent; }
+nav.tabs a[aria-current="page"] { opacity: 1; border-bottom-color: var(--flag); }
+nav.tabs a:hover { opacity: 1; }
+
+main { padding-block: 22px 60px; }
+.lead { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 18px; }
+.lead p { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+.lead h2 { font-size: 28px; text-transform: uppercase; }
+.umbral { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.umbral input { width: 64px; }
+
+/* fichas de partido */
+.lista { display: grid; gap: 16px; }
+.ficha { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ficha-cab { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); align-items: center; }
+.cuando { font-size: 13px; color: var(--muted); text-transform: capitalize; }
+.equipos { font: 700 24px/1.15 var(--f-display); text-transform: uppercase; }
+.equipos span { color: var(--muted); font-weight: 500; padding: 0 6px; }
+.esperado { text-align: right; }
+.esperado .grande { font: 700 34px/1 var(--f-display); }
+.esperado .peq { font-size: 12px; color: var(--muted); }
+.cuotas1x2 { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+
+.mercados { display: grid; }
+.mercado { display: grid; grid-template-columns: 170px 1fr; gap: 10px 18px; padding: 14px 16px; border-top: 1px dashed var(--line); }
+.mercado:first-child { border-top: 0; }
+.m-nombre { font: 600 18px/1.2 var(--f-display); text-transform: uppercase; }
+.m-nombre small { display: block; font: 400 13px/1.35 var(--f-body); text-transform: none; color: var(--muted); }
+.campos { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.campo { display: grid; gap: 3px; }
+.campo label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+input, select { font: 500 17px/1.2 var(--f-body); color: var(--ink); background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 92px; font-variant-numeric: tabular-nums; }
+select { width: auto; min-width: 200px; }
+input::placeholder { color: var(--muted); opacity: .7; }
+.justa { font-size: 13px; color: var(--muted); align-self: center; }
+.justa b { color: var(--ink); font-weight: 600; }
+.veredicto { grid-column: 2; display: grid; gap: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font: 700 15px/1 var(--f-display); text-transform: uppercase; letter-spacing: .05em; padding: 6px 10px; border-radius: 999px; }
+.pill.pick { background: var(--good-bg); color: var(--good); }
+.pill.poco { background: var(--warn-bg); color: var(--warn); }
+.pill.no { background: var(--bad-bg); color: var(--bad); }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.porque { margin: 0; font-size: 15px; max-width: 70ch; }
+.aviso { font-size: 14px; color: var(--warn); }
+
+/* partido libre */
+.libre-sel { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.libre-sel .nota { flex-basis: 100%; font-size: 13px; color: var(--muted); margin: 0; }
+
+/* textos */
+.texto { max-width: 70ch; }
+.texto h2 { font-size: 30px; text-transform: uppercase; margin-top: 8px; }
+.texto h3 { font-size: 22px; text-transform: uppercase; margin-top: 30px; margin-bottom: 6px; }
+.texto p, .texto li { font-size: 17px; }
+.texto ol, .texto ul { padding-left: 22px; }
+.texto li + li { margin-top: 6px; }
+.ejemplo { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--flag); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+.ejemplo p { margin: 6px 0; }
+.tabla-wrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; min-width: 420px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+th { font: 600 14px/1.2 var(--f-display); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.barra { display: inline-block; height: 8px; border-radius: 4px; background: var(--flag); vertical-align: middle; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.chips li { font-size: 14px !important; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin: 0 !important; }
+.chips.no li { text-decoration: line-through; color: var(--muted); }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-block: 18px 30px; }
+
+@media (max-width: 640px) {
+  .brand h1 { font-size: 24px; }
+  .status { text-align: left; }
+  .mercado { grid-template-columns: 1fr; }
+  .veredicto { grid-column: 1; }
+  .ficha-cab { grid-template-columns: 1fr; }
+  .esperado { text-align: left; }
+  input { width: 84px; }
+}
+@media (prefers-reduced-motion: no-preference) { .veredicto { transition: opacity .15s; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><rect x="3" y="2" width="3" height="36" rx="1.5" fill="currentColor"/><path d="M6 3 L31 9 L6 17 Z" fill="var(--flag)"/></svg>
+      <div><h1>Value Córners</h1><small>LaLiga · totales y por equipo</small></div>
+    </div>
+    <div class="status" id="estado"></div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Secciones">
+  <div class="wrap">
+    <a href="#jornada" data-tab="jornada">Jornada</a>
+    <a href="#libre" data-tab="libre">Partido libre</a>
+    <a href="#como-funciona" data-tab="como-funciona">Cómo funciona</a>
+    <a href="#fiable" data-tab="fiable">¿Es fiable?</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section id="v-jornada">
+    <div class="lead">
+      <div>
+        <h2>Próxima jornada</h2>
+        <p>Mete la línea principal de tu casa y sus cuotas. Si tu casa no ofrece algún mercado, déjalo vacío.</p>
+      </div>
+      <label class="umbral" for="umbral">Value mínimo para dar pick <input id="umbral" inputmode="decimal" value="5"> %</label>
+    </div>
+    <div class="lista" id="lista-jornada"></div>
+  </section>
+
+  <section id="v-libre" hidden>
+    <div class="lead"><div><h2>Partido libre</h2><p>Para cualquier partido que no salga en la jornada: elige los dos equipos y mete las cuotas.</p></div></div>
+    <div class="libre-sel">
+      <div class="campo"><label for="l-local">Local</label><select id="l-local"></select></div>
+      <div class="campo"><label for="l-visit">Visitante</label><select id="l-visit"></select></div>
+      <div class="campo"><label for="l-c1">Cuota 1</label><input id="l-c1" inputmode="decimal" placeholder="opcional"></div>
+      <div class="campo"><label for="l-cx">Cuota X</label><input id="l-cx" inputmode="decimal" placeholder="opcional"></div>
+      <div class="campo"><label for="l-c2">Cuota 2</label><input id="l-c2" inputmode="decimal" placeholder="opcional"></div>
+      <p class="nota">Las cuotas 1X2 son opcionales, pero afinan el cálculo: el que va perdiendo suele apretar y sacar más córners.</p>
+    </div>
+    <div class="lista" id="lista-libre"></div>
+  </section>
+
+  <section id="v-como-funciona" class="texto" hidden></section>
+  <section id="v-fiable" class="texto" hidden></section>
+</main>
+<footer><div class="wrap" id="pie"></div></footer>
+
+<script>
+const D = /*__DATOS__*/null;
+
+// ---------- utilidades ----------
+const fmt = (x, d = 2) => x == null || !isFinite(x) ? "–" : x.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtL = x => x.toLocaleString("es-ES", { maximumFractionDigits: 2 });
+const num = s => { if (s == null) return NaN; s = String(s).trim().replace(",", "."); return s === "" ? NaN : Number(s); };
+const nom = e => (D.equipos[e] && D.equipos[e].nombre) || e;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- modelo ----------
+function logit(p) { p = Math.min(0.98, Math.max(0.02, p)); return Math.log(p / (1 - p)); }
+function medias(local, visit, pl, pv, po) {
+  const conCuotas = pl > 0 && pv > 0;
+  const M = conCuotas ? D.modelo_cuotas : D.modelo_sin_cuotas;
+  const f = M.fijos;
+  const at = e => M.ataque[e] || 0, de = e => M.defensa[e] || 0;
+  let fz = 0, gl = 0;
+  if (conCuotas && f.fuerza != null) fz = Math.log(Math.max(pl, .01) / Math.max(pv, .01));
+  if (conCuotas && f.goles != null && po > 0) gl = logit(po) - M.goles_media;
+  const extra = s => (f.fuerza != null ? f.fuerza * s * fz : 0) + (f.goles != null ? f.goles * gl : 0);
+  const ml = Math.exp(f.intercepto + f.casa + extra(1) + at(local) + de(visit));
+  const mv = Math.exp(f.intercepto + extra(-1) + at(visit) + de(local));
+  return { ml, mv, conCuotas };
+}
+function nbPmf(mu, k, nmax = 45) {
+  const out = new Array(nmax + 1); const q = mu / (k + mu);
+  out[0] = Math.pow(k / (k + mu), k);
+  for (let n = 0; n < nmax; n++) out[n + 1] = out[n] * (n + k) / (n + 1) * q;
+  return out;
+}
+// probabilidad de ganar / empatar (push) / perder una apuesta a una línea (soporta .5, enteras y cuartos)
+function componentes(L) {
+  const r = Math.round(L * 4) / 4, frac = Math.abs(r - Math.floor(r));
+  if (Math.abs(frac - 0.25) < 1e-9 || Math.abs(frac - 0.75) < 1e-9) return [[r - 0.25, 0.5], [r + 0.25, 0.5]];
+  return [[r, 1]];
+}
+function pesos(pmf, L, lado) {
+  let A = 0, B = 0;
+  for (const [c, w] of componentes(L)) {
+    let pw = 0, pp = 0;
+    pmf.forEach((p, n) => {
+      if (Math.abs(n - c) < 1e-9) pp += p;
+      else if ((lado === "over" && n > c) || (lado === "under" && n < c)) pw += p;
+    });
+    const s = pmf.reduce((a, b) => a + b, 0);
+    pw /= s; pp /= s;
+    A += w * pw; B += w * (1 - pw - pp);
+  }
+  return { A, B }; // value = A*(cuota-1) - B
+}
+const cuotaJusta = (pmf, L, lado) => { const { A, B } = pesos(pmf, L, lado); return A > 0 ? 1 + B / A : Infinity; };
+const valor = (pmf, L, lado, o) => { const { A, B } = pesos(pmf, L, lado); return A * (o - 1) - B; };
+// media de córners que "descuenta" la casa a partir de su línea y cuotas (quitando su margen)
+function mediaCasa(L, oOver, oUnder, k) {
+  const pO = (1 / oOver) / (1 / oOver + 1 / oUnder);
+  let lo = 1, hi = 30;
+  for (let i = 0; i < 50; i++) {
+    const m = (lo + hi) / 2, pm = nbPmf(m, k);
+    const a = pesos(pm, L, "over").A, b = pesos(pm, L, "under").A;
+    if (a / (a + b) < pO) lo = m; else hi = m;
+  }
+  return (lo + hi) / 2;
+}
+
+// ---------- veredicto en lenguaje de tipster ----------
+function umbral() { const u = num(document.getElementById("umbral").value); return isFinite(u) ? u / 100 : 0.05; }
+
+function analizar(ctx, tipo, L, oO, oU) {
+  // ctx: {local, visit, ml, mv}; tipo: total | local | visit
+  const k = tipo === "total" ? D.k_total : D.k_equipo;
+  const mu = tipo === "total" ? ctx.ml + ctx.mv : tipo === "local" ? ctx.ml : ctx.mv;
+  const pmf = nbPmf(mu, k);
+  const res = { mu, justaO: cuotaJusta(pmf, L, "over"), justaU: cuotaJusta(pmf, L, "under") };
+  const lados = [];
+  if (oO > 1) lados.push({ lado: "over", o: oO, v: valor(pmf, L, "over", oO) });
+  if (oU > 1) lados.push({ lado: "under", o: oU, v: valor(pmf, L, "under", oU) });
+  if (!lados.length) return res;
+  lados.sort((a, b) => b.v - a.v);
+  res.mejor = lados[0];
+  if (oO > 1 && oU > 1) {
+    res.margen = 1 / oO + 1 / oU - 1;
+    res.mCasa = mediaCasa(L, oO, oU, k);
+  }
+  return res;
+}
+
+function frasePorQue(ctx, tipo, L, r, u) {
+  const { local, visit } = ctx;
+  const el = D.equipos[local] || {}, ev = D.equipos[visit] || {};
+  const b = r.mejor, lado = b.lado === "over" ? "Over" : "Under";
+  const casa = r.mCasa != null ? ` y la casa pone la línea en ${fmtL(L)} (viene a esperar unos ${fmt(r.mCasa, 1)})` : ` y la casa pone la línea en ${fmtL(L)}`;
+  let datos = "";
+  if (tipo === "total") {
+    if (el.casa && ev.fuera && el.casa.saca != null && ev.fuera.saca != null)
+      datos = ` En sus últimos partidos, ${nom(local)} saca ${fmt(el.casa.saca, 1)} y concede ${fmt(el.casa.concede, 1)} en casa; ${nom(visit)} saca ${fmt(ev.fuera.saca, 1)} y concede ${fmt(ev.fuera.concede, 1)} fuera.`;
+  } else {
+    const eq = tipo === "local" ? local : visit, riv = tipo === "local" ? visit : local;
+    const s1 = tipo === "local" ? el.casa : ev.fuera, s2 = tipo === "local" ? ev.fuera : el.casa;
+    if (s1 && s2 && s1.saca != null && s2.concede != null)
+      datos = ` ${nom(eq)} saca ${fmt(s1.saca, 1)} córners de media ${tipo === "local" ? "en casa" : "fuera"} y ${nom(riv)} concede ${fmt(s2.concede, 1)} ${tipo === "local" ? "cuando juega fuera" : "en su campo"} (últimos 10).`;
+  }
+  const quien = tipo === "total" ? "" : ` a ${nom(tipo === "local" ? local : visit)}`;
+  const justa = b.lado === "over" ? r.justaO : r.justaU;
+  if (b.v >= u) {
+    const idea = b.lado === "over" ? "Vemos más córners de los que cree la casa." : "Vemos menos córners de los que cree la casa.";
+    return `${idea} Esperamos${quien} ${fmt(r.mu, 1)} córners${casa}.${datos} Para nosotros el ${lado} ${fmtL(L)} vale ${fmt(justa)} y te lo pagan a ${fmt(b.o)}: ahí está el value.`;
+  }
+  if (b.v > 0) return `Hay algo de value en el ${lado} (${fmt(b.v * 100, 1)}%), pero no llega al mínimo del ${fmt(u * 100, 0)}%. El modelo también falla, así que con tan poco margen no compensa. Esperamos${quien} ${fmt(r.mu, 1)} córners${casa}.`;
+  return `La casa ha afinado bien: esperamos${quien} ${fmt(r.mu, 1)} córners${casa}. Con estas cuotas, a la larga pierdes dinero en los dos lados. Pasa de este mercado.`;
+}
+
+function pintarVeredicto(cont, ctx, tipo) {
+  const ids = cont.dataset;
+  const L = num(document.getElementById(ids.l).value);
+  const oO = num(document.getElementById(ids.o).value), oU = num(document.getElementById(ids.u).value);
+  const justa = cont.querySelector(".justa"), ver = cont.querySelector(".veredicto");
+  if (!(L > 0)) { justa.innerHTML = ""; ver.innerHTML = ""; return; }
+  const r = analizar(ctx, tipo, L, oO, oU);
+  justa.innerHTML = `Cuota justa: Over <b class="num">${fmt(r.justaO)}</b> · Under <b class="num">${fmt(r.justaU)}</b>`;
+  if (!r.mejor) { ver.innerHTML = `<p class="porque" style="color:var(--muted)">Mete las cuotas de tu casa para ver si hay value. Si te pagan más que la cuota justa, hay value.</p>`; return; }
+  const u = umbral(), b = r.mejor, lado = b.lado === "over" ? "Over" : "Under";
+  let pill;
+  if (b.v >= u) pill = `<span class="pill pick"><span class="dot"></span>Pick: ${lado} ${fmtL(L)} @ ${fmt(b.o)} · value +${fmt(b.v * 100, 1)}%</span>`;
+  else if (b.v > 0) pill = `<span class="pill poco"><span class="dot"></span>Poco value · no compensa</span>`;
+  else pill = `<span class="pill no"><span class="dot"></span>Sin value · pasa</span>`;
+  let aviso = "";
+  if (r.margen != null && (r.margen < -0.01 || r.margen > 0.2)) aviso = `<span class="aviso">Ojo: estas dos cuotas juntas son raras (margen de la casa ${fmt(r.margen * 100, 1)}%). Revisa que estén bien escritas.</span>`;
+  ver.innerHTML = pill + `<p class="porque">${esc(frasePorQue(ctx, tipo, L, r, u))}</p>` + aviso;
+}
+
+let contador = 0;
+function bloqueMercado(titulo, sub) {
+  const id = "m" + (++contador);
+  return { id, html: `
+    <div class="mercado" data-l="${id}l" data-o="${id}o" data-u="${id}u">
+      <div class="m-nombre">${titulo}<small>${sub}</small></div>
+      <div class="campos">
+        <div class="campo"><label for="${id}l">Línea</label><input id="${id}l" inputmode="decimal" placeholder="ej. 9,5"></div>
+        <div class="campo"><label for="${id}o">Cuota Over</label><input id="${id}o" inputmode="decimal" placeholder="1,85"></div>
+        <div class="campo"><label for="${id}u">Cuota Under</label><input id="${id}u" inputmode="decimal" placeholder="1,95"></div>
+        <span class="justa"></span>
+      </div>
+      <div class="veredicto" aria-live="polite"></div>
+    </div>` };
+}
+
+function fichaHTML(ctx, cab) {
+  const t = bloqueMercado("Córners totales", "Los dos equipos juntos");
+  const l = bloqueMercado(nom(ctx.local), "Córners del local");
+  const v = bloqueMercado(nom(ctx.visit), "Córners del visitante");
+  return `<article class="ficha">
+    <div class="ficha-cab">
+      <div>${cab}<div class="equipos">${esc(nom(ctx.local))}<span>vs</span>${esc(nom(ctx.visit))}</div></div>
+      <div class="esperado"><div class="grande num">${fmt(ctx.ml + ctx.mv, 1)}</div><div class="peq">córners esperados<br><span class="num">${fmt(ctx.ml, 1)} – ${fmt(ctx.mv, 1)}</span></div></div>
+      ${ctx.nota ? `<div class="cuotas1x2">${ctx.nota}</div>` : ""}
+    </div>
+    <div class="mercados">${t.html}${l.html}${v.html}</div>
+  </article>`;
+}
+
+function conectar(lista, ctxs) {
+  lista.querySelectorAll(".ficha").forEach((f, i) => {
+    const [t, l, v] = f.querySelectorAll(".mercado");
+    const tipos = [[t, "total"], [l, "local"], [v, "visit"]];
+    const repintar = () => tipos.forEach(([c, tipo]) => pintarVeredicto(c, ctxs[i], tipo));
+    f.addEventListener("input", repintar);
+    f._repintar = repintar;
+  });
+}
+
+// ---------- jornada ----------
+function pintarJornada() {
+  const lista = document.getElementById("lista-jornada");
+  if (!D.partidos.length) {
+    lista.innerHTML = `<div class="ficha" style="padding:18px">No hay partidos de LaLiga en el calendario ahora mismo (parón o fin de temporada). Usa <a href="#libre">Partido libre</a>.</div>`;
+    return;
+  }
+  const ctxs = D.partidos.map(p => {
+    const m = medias(p.local, p.visitante, p.p_local, p.p_visit, p.p_over25);
+    if (p.control_mu && m.conCuotas && (Math.abs(p.control_mu[0] - m.ml) > 1e-2 || Math.abs(p.control_mu[1] - m.mv) > 1e-2))
+      console.warn("Diferencia con el cálculo de control", p, m);
+    const nota = p.p_local ? `Según las cuotas 1X2: ${nom(p.local)} gana ${fmt(p.p_local * 100, 0)}% · ${nom(p.visitante)} gana ${fmt(p.p_visit * 100, 0)}%` : "Sin cuotas 1X2 todavía: cálculo solo con los datos de los equipos.";
+    return { local: p.local, visit: p.visitante, ml: m.ml, mv: m.mv, nota, fecha: p.fecha, hora: p.hora };
+  });
+  lista.innerHTML = ctxs.map(c => {
+    const d = new Date(c.fecha + "T12:00:00");
+    const cuando = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }) + (c.hora ? " · " + c.hora : "");
+    return fichaHTML(c, `<div class="cuando">${cuando}</div>`);
+  }).join("");
+  conectar(lista, ctxs);
+}
+
+// ---------- partido libre ----------
+function pintarLibre() {
+  const sl = document.getElementById("l-local"), sv = document.getElementById("l-visit");
+  const eqs = Object.keys(D.equipos).sort((a, b) => nom(a).localeCompare(nom(b), "es"));
+  const opts = eqs.map(e => `<option value="${esc(e)}">${esc(nom(e))}</option>`).join("");
+  sl.innerHTML = opts; sv.innerHTML = opts; sv.selectedIndex = Math.min(1, eqs.length - 1);
+  const lista = document.getElementById("lista-libre");
+  let guardado = {};
+  const rehacer = () => {
+    // conservar lo escrito en las líneas/cuotas al cambiar de equipo
+    lista.querySelectorAll("input").forEach((inp, i) => guardado[i] = inp.value);
+    const loc = sl.value, vis = sv.value;
+    if (loc === vis) { lista.innerHTML = `<div class="ficha" style="padding:18px">Elige dos equipos distintos.</div>`; return; }
+    const c1 = num(document.getElementById("l-c1").value), cx = num(document.getElementById("l-cx").value), c2 = num(document.getElementById("l-c2").value);
+    let pl = NaN, pv = NaN;
+    if (c1 > 1 && cx > 1 && c2 > 1) { const s = 1 / c1 + 1 / cx + 1 / c2; pl = (1 / c1) / s; pv = (1 / c2) / s; }
+    const m = medias(loc, vis, pl, pv, NaN);
+    const ctx = { local: loc, visit: vis, ml: m.ml, mv: m.mv, nota: m.conCuotas ? `Con tus cuotas 1X2: ${nom(loc)} gana ${fmt(pl * 100, 0)}% · ${nom(vis)} gana ${fmt(pv * 100, 0)}%` : "Sin cuotas 1X2: cálculo solo con los datos de los equipos." };
+    lista.innerHTML = fichaHTML(ctx, `<div class="cuando">Partido libre</div>`);
+    lista.querySelectorAll("input").forEach((inp, i) => { if (guardado[i]) inp.value = guardado[i]; });
+    conectar(lista, [ctx]);
+    lista.querySelector(".ficha")._repintar();
+  };
+  [sl, sv].forEach(s => s.addEventListener("change", rehacer));
+  ["l-c1", "l-cx", "l-c2"].forEach(id => document.getElementById(id).addEventListener("input", rehacer));
+  rehacer();
+}
+
+// ---------- textos ----------
+function pintarTextos() {
+  const ml = D.media_liga;
+  document.getElementById("v-como-funciona").innerHTML = `
+  <h2>Cómo funciona</h2>
+  <p>Este panel hace una cosa: te dice si la cuota que te ofrece tu casa en un mercado de córners <b>paga más de lo que debería</b>. Cuando pasa eso, hay value, y eso es lo que da dinero a la larga.</p>
+
+  <h3>Cómo se usa, paso a paso</h3>
+  <ol>
+    <li>Entra en la pestaña <b>Jornada</b>. Ahí salen los próximos partidos de LaLiga con los córners que esperamos (el número grande) y el reparto entre local y visitante.</li>
+    <li>Abre tu casa de apuestas y busca el mercado de córners del partido. Copia la <b>línea principal</b> (por ejemplo 9,5) y las <b>cuotas del Over y del Under</b>.</li>
+    <li>Haz lo mismo con los córners de cada equipo si tu casa los ofrece. Si no los ofrece, deja esas casillas vacías.</li>
+    <li>El panel te contesta al momento con uno de estos tres avisos:
+      <ul class="chips" style="margin-top:8px"><li><b style="color:var(--good)">PICK</b>: hay value suficiente, es apostable</li><li><b style="color:var(--warn)">POCO VALUE</b>: algo hay, pero no compensa</li><li><b style="color:var(--bad)">SIN VALUE</b>: pasa</li></ul>
+    </li>
+    <li>Debajo del aviso tienes una frase que explica <b>por qué</b>: cuántos córners esperamos, cuántos espera la casa y qué dicen los números de los dos equipos.</li>
+    <li>Si el partido no aparece en la jornada, usa <b>Partido libre</b>: eliges los dos equipos y funciona igual.</li>
+  </ol>
+  <p>Puedes escribir las cuotas con coma o con punto (1,90 o 1.90). Valen líneas normales (9,5), enteras (9) y asiáticas de cuarto (9,25 o 9,75).</p>
+
+  <h3>Qué es el value, sin rollos</h3>
+  <p>Toda cuota lleva dentro una probabilidad. Una cuota de 2,00 dice que algo pasa 1 de cada 2 veces. Una de 1,25, 4 de cada 5. La casa además mete su margen, así que siempre paga un poco menos de lo justo.</p>
+  <p>Nosotros calculamos nuestra propia <b>cuota justa</b>: lo que debería pagar ese mercado si nadie se llevara comisión. Si tu casa paga <b>más</b> que nuestra cuota justa, hay value.</p>
+  <div class="ejemplo">
+    <p><b>Ejemplo.</b> Over 9,5 córners. Para nosotros la cuota justa es 1,72. Tu casa lo paga a 1,90.</p>
+    <p>Si apuestas 10 € a eso 100 veces, a la larga ganarías unos 10 € por cada 100 € apostados (+10% de value). No acertarás siempre, pero la cuota te paga de más cada vez que aciertas.</p>
+  </div>
+  <div class="ejemplo">
+    <p><b>Al revés.</b> Over 7,5 córners a 1,20. Entra casi siempre (8 de cada 10), parece "dinero fácil"... pero si la cuota justa es 1,25, a la larga pierdes. Un fallo se come cuatro aciertos.</p>
+  </div>
+  <p><b>Moraleja:</b> no buscamos lo que más acierta. Buscamos lo que está <b>mal pagado a nuestro favor</b>. Un pick con value puede fallar 4 de cada 10 veces y aun así dar dinero.</p>
+
+  <h3>Por qué puede haber value en córners</h3>
+  <ul>
+    <li>Las casas cuidan mucho el 1X2 y los goles, que es donde se mueve el dinero. Los córners son un mercado secundario y a veces ponen la línea casi en automático.</li>
+    <li>La media de LaLiga esta temporada es de unos <b>${fmt(ml.total, 1)} córners</b> por partido (${fmt(ml.local, 1)} del local y ${fmt(ml.visitante, 1)} del visitante), pero hay equipos que sacan muchos más córners que otros, y equipos que conceden muchísimos. Si la casa no lo ajusta bien, ahí aparece el value.</li>
+    <li>El que va por detrás en el marcador aprieta y saca más córners. Por eso miramos quién es favorito.</li>
+  </ul>
+
+  <h3>Qué tiene en cuenta el modelo</h3>
+  <ul class="chips"><li>Córners que saca cada equipo</li><li>Córners que concede cada rival</li><li>Jugar en casa o fuera</li><li>Quién es favorito (cuotas 1X2)</li><li>Si se esperan muchos o pocos goles</li><li>Forma reciente (lo último pesa más)</li></ul>
+  <p>Usamos ${D.partidos_historico.toLocaleString("es-ES")} partidos de LaLiga desde la 2017-18. Lo reciente pesa más que lo antiguo: un partido de hace un año cuenta la mitad que uno de esta semana.</p>
+  <p>También probamos estas cosas y <b>las quitamos porque no mejoraban el pronóstico</b> (meterlas lo empeoraba):</p>
+  <ul class="chips no"><li>El estadio y el terreno de juego</li><li>Los días de descanso</li><li>Ser recién ascendido</li><li>Los tiros a puerta</li><li>El árbitro</li></ul>
+
+  <h3>Consejos para usarlo bien</h3>
+  <ul>
+    <li><b>Copia bien las cuotas.</b> Si te equivocas en una cifra, el value que sale es falso. Si las dos cuotas juntas son raras, el panel te avisa.</li>
+    <li><b>Mira la cuota justa aunque no haya pick.</b> Si más tarde la cuota sube por encima de la justa, puede aparecer value.</li>
+    <li><b>Stake fijo y pequeño.</b> Hasta los buenos picks fallan rachas. Apuesta siempre la misma cantidad pequeña, no persigas pérdidas.</li>
+    <li><b>Los córners tienen mucha varianza.</b> Para saber si esto funciona hacen falta cientos de picks, no una jornada.</li>
+    <li><b>Es una herramienta en pruebas</b>, no una garantía. Solo para mayores de 18. Juega con cabeza.</li>
+  </ul>`;
+
+  const c = D.calibracion;
+  const filas = (arr) => arr.map(r => `<tr><td>${r.rango}</td><td class="num">${fmt(r.dijimos, 0)}%</td><td class="num"><span class="barra" style="width:${Math.round(r.paso)}px"></span> ${fmt(r.paso, 0)}%</td><td class="num">${r.n.toLocaleString("es-ES")}</td></tr>`).join("");
+  const desde = new Date(c.desde).getFullYear();
+  document.getElementById("v-fiable").innerHTML = `
+  <h2>¿Es fiable?</h2>
+  <p>Lo hemos puesto a prueba como si estuviéramos en el pasado. Para cada jornada desde ${desde} el modelo solo podía ver los partidos anteriores, sacaba sus números y luego comparábamos con lo que pasó de verdad. En total, <b>${c.partidos.toLocaleString("es-ES")} partidos</b>.</p>
+
+  <h3>Cuando dice "esto pasa X de cada 10", ¿pasa?</h3>
+  <p>Es lo primero que tiene que cumplir. Si el modelo dice "70%" y luego pasa un 50%, sus cuotas justas no valen para nada.</p>
+  <p><b>Córners totales</b> (líneas de 7,5 a 12,5):</p>
+  <div class="tabla-wrap"><table><thead><tr><th>Tramo</th><th>Dijimos</th><th>Pasó de verdad</th><th>Casos</th></tr></thead><tbody>${filas(c.total)}</tbody></table></div>
+  <p><b>Córners por equipo</b> (líneas de 2,5 a 6,5):</p>
+  <div class="tabla-wrap"><table><thead><tr><th>Tramo</th><th>Dijimos</th><th>Pasó de verdad</th><th>Casos</th></tr></thead><tbody>${filas(c.equipo)}</tbody></table></div>
+  <p>Como ves, lo que dice y lo que pasa van prácticamente clavados. O sea, la <b>cuota justa</b> que calcula está bien medida.</p>
+
+  <h3>Lo que todavía no sabemos</h3>
+  <p>Esto demuestra que el modelo mide bien. <b>No demuestra todavía que se gane dinero</b>, porque para eso necesitamos las cuotas de córners que daban las casas, y no hay un histórico gratuito de esas cuotas. Por eso estamos en fase de prueba: la única forma de saberlo es usarlo jornada a jornada, con stakes pequeños, y ver los resultados con cientos de picks.</p>
+  <p>Otra cosa: los córners son muy caprichosos. Aunque sepas que en un partido se esperan 10, lo normal es que salgan entre 6 y 14. Por eso el value está en pequeños márgenes repetidos muchas veces, no en "picks seguros".</p>`;
+}
+
+// ---------- cabecera, pestañas, arranque ----------
+function iniciar() {
+  const d = new Date(D.ultimo_partido + "T12:00:00");
+  document.getElementById("estado").innerHTML = `Temporada <b>${D.temporada}</b><br>Datos hasta el <b>${d.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</b>`;
+  document.getElementById("pie").textContent = `Datos: football-data.co.uk · Actualizado ${D.generado} · Herramienta en pruebas, sin garantía de beneficio. +18, juega con responsabilidad.`;
+  pintarJornada(); pintarLibre(); pintarTextos();
+  document.getElementById("umbral").addEventListener("input", () => document.querySelectorAll(".ficha").forEach(f => f._repintar && f._repintar()));
+  const vistas = ["jornada", "libre", "como-funciona", "fiable"];
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", ev => {
+    const t = a.getAttribute("href").slice(1);
+    if (!vistas.includes(t)) return;
+    ev.preventDefault();
+    try { history.pushState(null, "", "#" + t); } catch (e) { /* sin historial: da igual */ }
+    mostrar(t); window.scrollTo(0, 0);
+  }));
+  const mostrar = (forzada) => {
+    const h = forzada || location.hash.replace("#", "");
+    const v = vistas.includes(h) ? h : "jornada";
+    vistas.forEach(x => document.getElementById("v-" + x).hidden = x !== v);
+    document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.tab === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  };
+  window.addEventListener("hashchange", () => { mostrar(); window.scrollTo(0, 0); });
+  window.addEventListener("popstate", () => mostrar());
+  mostrar();
+}
+iniciar();
+</script>
+</body>
+</html>
